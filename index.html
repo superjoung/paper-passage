@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101d2d">
+<title>종이 항로 · Paper Passage</title>
+<meta name="description" content="봉이와 함께 섬마다 편지를 배달해요. 조각을 옮기고 필터를 바꿔 한 장의 종이에서 두 그림을 찾아보세요.">
+<meta property="og:title" content="종이 항로 · Paper Passage">
+<meta property="og:description" content="한 장의 종이에 숨은 두 그림을 찾아 우표를 만드는 착시 퍼즐">
+<meta property="og:type" content="website">
+<link rel="icon" href="./bongi.png">
+<link rel="license" href="./font-license.txt" title="Pretendard">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#101d2d;color:#fffaf0;font:1rem/1.5 system-ui,sans-serif}
+main{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+canvas{width:100%;height:100%;display:block;outline:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#101d2d;text-align:center;padding:1rem;overflow:auto}
+[hidden]{display:none!important}
+img{width:min(26vh,9rem);aspect-ratio:1;object-fit:contain}
+h1{font-size:clamp(1.55rem,5vh,2.35rem);margin:.25em 0 .5em;letter-spacing:.06em}
+progress{height:.6rem;width:min(15rem,67vw);border:0;overflow:hidden;border-radius:1rem;background:#31475b;color:#ffc757;accent-color:#ffc757}
+progress::-webkit-progress-bar{background:#31475b}
+progress::-webkit-progress-value{background:#ffc757;border-radius:1rem}
+progress::-moz-progress-bar{background:#ffc757}
+p{max-width:29rem;margin:.75rem 0;word-break:keep-all}
+button{padding:.75rem 1.75rem;border:0;border-radius:2rem;background:#ffe2a0;color:#102338;font:inherit;font-weight:700;cursor:pointer}
+/* Keep the two comic rows in frame when the device is upright. */
+@media (max-aspect-ratio:4/3){canvas{position:absolute;top:50%;height:75vw;max-height:100%;transform:translateY(-50%)}}
+@media (min-aspect-ratio:12/5){canvas{max-width:240vh;margin:auto}}
+aside{display:none}
+@media (orientation:portrait) and (max-width:900px){aside{display:block;position:absolute;bottom:2%;width:100%;color:#c8eae8;text-align:center;pointer-events:none;font-size:.9rem}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="game" width="1280" height="800" tabindex="0" aria-label="종이 항로 퍼즐" aria-describedby="orientation"></canvas>
+<section id="loading" aria-live="polite">
+<img src="./bongi.png" alt="">
+<h1>종이 항로</h1>
+<progress id="bar" max="1" value="0" aria-label="게임 불러오기"></progress>
+<p id="message">봉이가 첫 편지를 챙기고 있어요.</p>
+<button id="retry" hidden>다시 열기</button>
+<noscript>게임을 열려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+</section>
+<aside id="orientation">화면을 가로로 돌리면 조각을 더 크게 볼 수 있어요.</aside>
+</main>
+<script>
+'use strict';
+const canvas=document.getElementById('game'),loading=document.getElementById('loading'),
+  bar=document.getElementById('bar'),message=document.getElementById('message'),retry=document.getElementById('retry');
+retry.onclick=()=>location.reload();
+function fail(reason){
+  console.error(reason);
+  loading.hidden=false;
+  bar.hidden=true;
+  message.textContent='게임을 열지 못했어요. 연결을 확인하고 Chrome이나 Safari에서 다시 열어 주세요.';
+  retry.hidden=false;
+}
+canvas.addEventListener('contextmenu',event=>event.preventDefault());
+canvas.addEventListener('pointerdown',()=>canvas.focus({preventScroll:true}));
+canvas.addEventListener('webglcontextlost',()=>fail('WebGL context lost'));
+const parts=['passage-471848d03600a456.data.unityweb.part0','passage-471848d03600a456.data.unityweb.part1'],totalBytes=30928073;
+const dataWeight=parts.length>1 ? .6 : 0;
+async function gameData(){
+  if(parts.length===1)return './'+parts[0];
+  let loaded=0;
+  const blobs=await Promise.all(parts.map(async path=>{
+    const response=await fetch('./'+path);
+    if(!response.ok)throw Error('Missing game data '+response.status);
+    const reader=response.body.getReader(),chunks=[];
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      chunks.push(value);
+      loaded+=value.byteLength;
+      bar.value=dataWeight*loaded/totalBytes;
+    }
+    return new Blob(chunks);
+  }));
+  if(loaded!==totalBytes)throw Error('Incomplete game data');
+  return URL.createObjectURL(new Blob(blobs,{type:'application/octet-stream'}));
+}
+const loader=document.createElement('script');
+loader.src='./passage-13b3aabbd711e0e3.loader.js';
+loader.onerror=()=>fail('Game loader unavailable');
+loader.onload=async()=>{
+  let dataUrl;
+  try{
+    dataUrl=await gameData();
+    await createUnityInstance(canvas,{
+      dataUrl,cacheControl:url=>url.startsWith('blob:')?'no-store':'must-revalidate',frameworkUrl:'./passage-6feddd4732f1abfc.framework.js.unityweb',codeUrl:'./passage-b154be969922603b.wasm.unityweb',
+      streamingAssetsUrl:'StreamingAssets',companyName:'OrbitPost',productName:'PaperPassage',
+      productVersion:'5.0.9',unityVersion:'6000.6.0f1',
+      devicePixelRatio:Math.min(window.devicePixelRatio||1,1.5),
+      autoSyncPersistentDataPath:true,
+      showBanner:(text,type)=>{if(type==='error')fail(text);else console.warn(text)}
+    },value=>{bar.value=dataWeight+(1-dataWeight)*value});
+    if(!retry.hidden)return;
+    loading.hidden=true;
+    canvas.focus({preventScroll:true});
+  }catch(error){fail(error)}
+  finally{if(dataUrl?.startsWith('blob:'))URL.revokeObjectURL(dataUrl)}
+};
+document.head.appendChild(loader);
+</script>
+</body>
+</html>
