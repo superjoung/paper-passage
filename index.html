@@ -61,7 +61,7 @@ function fail(reason){
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
 canvas.addEventListener('pointerdown',()=>canvas.focus({preventScroll:true}));
 canvas.addEventListener('webglcontextlost',()=>fail('WebGL context lost'));
-const parts=['passage-471848d03600a456.data.unityweb.part0','passage-471848d03600a456.data.unityweb.part1'],totalBytes=30928073;
+const parts=['passage-419f0f4ec7c31e2e.data.unityweb.part0','passage-419f0f4ec7c31e2e.data.unityweb.part1','passage-419f0f4ec7c31e2e.data.unityweb.part2'],totalBytes=33937058;
 const dataWeight=parts.length>1 ? .6 : 0;
 async function gameData(){
   if(parts.length===1)return './'+parts[0];
@@ -83,14 +83,14 @@ async function gameData(){
   return URL.createObjectURL(new Blob(blobs,{type:'application/octet-stream'}));
 }
 const loader=document.createElement('script');
-loader.src='./passage-13b3aabbd711e0e3.loader.js';
+loader.src='./passage-456566512f91324e.loader.js';
 loader.onerror=()=>fail('Game loader unavailable');
 loader.onload=async()=>{
   let dataUrl;
   try{
     dataUrl=await gameData();
     await createUnityInstance(canvas,{
-      dataUrl,cacheControl:url=>url.startsWith('blob:')?'no-store':'must-revalidate',frameworkUrl:'./passage-6feddd4732f1abfc.framework.js.unityweb',codeUrl:'./passage-b154be969922603b.wasm.unityweb',
+      dataUrl,cacheControl:url=>url.startsWith('blob:')?'no-store':'must-revalidate',frameworkUrl:'./passage-4e1960198ad16aed.framework.js.unityweb',codeUrl:'./passage-7474cce1f3692829.wasm.unityweb',
       streamingAssetsUrl:'StreamingAssets',companyName:'OrbitPost',productName:'PaperPassage',
       productVersion:'5.0.9',unityVersion:'6000.6.0f1',
       devicePixelRatio:Math.min(window.devicePixelRatio||1,1.5),
